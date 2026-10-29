@@ -1,0 +1,75 @@
+# 02_itemanalyse.R
+# Itemanalyse der Pilotdaten: Deskriptive Kennwerte und Deckeneffekte
+
+library(dplyr)
+library(psych)
+
+Daten_Pretest_Seminar_items <- readRDS("daten/bereinigt/Daten_Pretest_Seminar_items.rds")
+
+items <- Daten_Pretest_Seminar_items |> select(WI1:SI5)
+
+# Deskriptive Kennwerte pro Item
+deskriptiv <- data.frame(
+  M            = sapply(items, mean),
+  SD           = sapply(items, sd),
+  Min          = sapply(items, min),
+  Max          = sapply(items, max),
+  Schiefe      = sapply(items, skew),
+  Schwierigkeit = sapply(items, function(x) (mean(x) - 1) / 6 * 100),
+  Prozent_7    = sapply(items, function(x) mean(x == 7) * 100),
+  Prozent_6_7  = sapply(items, function(x) mean(x >= 6) * 100)
+)
+
+round(deskriptiv, 2)
+# Trennschärfen und interne Konsistenz pro Subskala
+wi <- items |> select(WI1:WI8)
+si <- items |> select(SI1:SI5)
+
+alpha_wi <- alpha(wi)
+alpha_si <- alpha(si)
+
+# Cronbachs Alpha der beiden Subskalen
+round(c(WI = alpha_wi$total$raw_alpha, SI = alpha_si$total$raw_alpha), 2)
+
+# Warrior-Orientierung: Trennschärfe und Alpha bei Ausschluss des Items
+round(data.frame(Trennschaerfe   = alpha_wi$item.stats$r.drop,
+                 Alpha_ohne_Item = alpha_wi$alpha.drop$raw_alpha,
+                 row.names = names(wi)), 2)
+
+# Identifikation: Trennschärfe und Alpha bei Ausschluss des Items
+round(data.frame(Trennschaerfe   = alpha_si$item.stats$r.drop,
+                 Alpha_ohne_Item = alpha_si$alpha.drop$raw_alpha,
+                 row.names = names(si)), 2)
+# Konsistenz der reduzierten Skalen mit 95%-Konfidenzintervall
+wi_red <- wi |> select(-WI2, -WI8)
+si_red <- si |> select(-SI5)
+
+ci_tabelle <- rbind(
+  WI_8_Items = unlist(alpha.ci(alpha(wi)$total$raw_alpha,     n.obs = 49, n.var = 8)),
+  WI_6_Items = unlist(alpha.ci(alpha(wi_red)$total$raw_alpha, n.obs = 49, n.var = 6)),
+  SI_5_Items = unlist(alpha.ci(alpha(si)$total$raw_alpha,     n.obs = 49, n.var = 5)),
+  SI_4_Items = unlist(alpha.ci(alpha(si_red)$total$raw_alpha, n.obs = 49, n.var = 4))
+)
+
+round(ci_tabelle, 2)
+# Korrelationsmatrix der Items
+round(cor(items), 2)
+# Skalenwerte pro Person (Mittelwert der Items)
+Daten_Pretest_Seminar_items <- Daten_Pretest_Seminar_items |>
+  mutate(WI_skala = rowMeans(across(WI1:WI8)),
+         SI_skala = rowMeans(across(SI1:SI5)))
+
+skalen <- Daten_Pretest_Seminar_items |> select(WI_skala, SI_skala)
+
+# Deskriptive Kennwerte der Skalenwerte
+round(data.frame(
+  M           = sapply(skalen, mean),
+  SD          = sapply(skalen, sd),
+  Min         = sapply(skalen, min),
+  Max         = sapply(skalen, max),
+  Schiefe     = sapply(skalen, skew),
+  Prozent_max = sapply(skalen, function(x) mean(x == 7) * 100)
+), 2)
+
+# Korrelation zwischen den Subskalen mit Signifikanztest
+cor.test(skalen$WI_skala, skalen$SI_skala)
