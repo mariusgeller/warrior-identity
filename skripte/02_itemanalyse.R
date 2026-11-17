@@ -73,3 +73,25 @@ round(data.frame(
 
 # Korrelation zwischen den Subskalen mit Signifikanztest
 cor.test(skalen$WI_skala, skalen$SI_skala)
+# Kennwerte für die Stichprobenbeschreibung (Kapitel 5.1)
+
+# Dienstmotivation: Anzahl und Prozent
+table(Daten_Pretest_Seminar_items$dienstmotivation)
+round(prop.table(table(Daten_Pretest_Seminar_items$dienstmotivation)) * 100, 1)
+# Prüfung auf gleichförmiges Antwortverhalten
+# (keine Serienlänge, da die Items innerhalb der Subskalen randomisiert dargeboten wurden)
+antwortmuster <- data.frame(
+  lfdn              = Daten_Pretest_Seminar_items$lfdn,
+  dauer_min         = round(Daten_Pretest_Seminar_items$duration / 60, 1),
+  streuung          = round(apply(items, 1, sd), 2),
+  anzahl_kategorien = apply(items, 1, function(x) length(unique(x)))
+)
+
+# Überblick über alle Personen
+summary(antwortmuster[, c("streuung", "anzahl_kategorien")])
+
+# Auffällige Personen: sehr geringe Streuung
+antwortmuster[antwortmuster$streuung < 0.5, ]
+
+# Die fünf schnellsten Personen
+head(antwortmuster[order(antwortmuster$dauer_min), ], 5)
