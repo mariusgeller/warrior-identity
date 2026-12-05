@@ -95,3 +95,5 @@ antwortmuster[antwortmuster$streuung < 0.5, ]
 
 # Die fünf schnellsten Personen
 head(antwortmuster[order(antwortmuster$dauer_min), ], 5)
+# Unterscheidbarkeit der Subskalen (A2): mittlere Korrelation mit eigener vs. anderer Subskala
+data.frame(item = abgrenzung$item, eigene = round(eigene, 2), andere = round(andere, 2))
